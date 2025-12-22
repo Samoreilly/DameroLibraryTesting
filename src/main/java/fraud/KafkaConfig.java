@@ -1,14 +1,16 @@
 package fraud;
 
-import org.apache.kafka.clients.consumer.ConsumerConfig;
+import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.clients.producer.ProducerConfig;
-import org.apache.kafka.common.serialization.StringDeserializer;
+import org.apache.kafka.common.serialization.BooleanSerializer;
+import org.apache.kafka.common.serialization.DoubleSerializer;
+import org.apache.kafka.common.serialization.IntegerSerializer;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.EnableAspectJAutoProxy;
 import org.springframework.kafka.annotation.EnableKafka;
-import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
+import org.springframework.kafka.config.TopicBuilder;
 import org.springframework.kafka.core.*;
 import org.springframework.kafka.support.serializer.JsonSerializer;
 
@@ -20,37 +22,83 @@ import java.util.Map;
 @EnableAspectJAutoProxy
 public class KafkaConfig {
 
-//    @Bean
-//    public ConsumerFactory<String, String> consumerFactory() {
-//        Map<String, Object> props = new HashMap<>();
-//        props.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, "localhost:9092");
-//        props.put(ConsumerConfig.GROUP_ID_CONFIG, "damero-group");
-//        props.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
-//        props.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
-//        return new DefaultKafkaConsumerFactory<>(props);
-//    }
-//
-//    @Bean
-//    public ConcurrentKafkaListenerContainerFactory<String, String> kafkaListenerContainerFactory() {
-//        ConcurrentKafkaListenerContainerFactory<String, String> factory = new ConcurrentKafkaListenerContainerFactory<>();
-//        factory.setConsumerFactory(consumerFactory());
-//        return factory;
-//    }
-
     @Bean
-    public ProducerFactory<String, String> producerFactory() {
-        Map<String, Object> configProps = new HashMap<>();
-        configProps.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, "localhost:9092");
-        configProps.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
-        configProps.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, JsonSerializer.class);
-
-        // Important: add type headers automatically
-        configProps.put(JsonSerializer.ADD_TYPE_INFO_HEADERS, true);
-        return new DefaultKafkaProducerFactory<>(configProps);
+    public NewTopic ordersTopic() {
+        return TopicBuilder.name("orders").partitions(1).replicas(1).build();
     }
 
     @Bean
-    public KafkaTemplate<String, String> kafkaTemplate() {
+    public NewTopic integersTopic() {
+        return TopicBuilder.name("integers").partitions(1).replicas(1).build();
+    }
+
+    @Bean
+    public NewTopic doublesTopic() {
+        return TopicBuilder.name("doubles").partitions(1).replicas(1).build();
+    }
+
+    @Bean
+    public NewTopic stringsTopic() {
+        return TopicBuilder.name("strings").partitions(1).replicas(1).build();
+    }
+
+    @Bean
+    public NewTopic testDlqTopic() {
+        return TopicBuilder.name("test-dlq").partitions(1).replicas(1).build();
+    }
+
+    @Bean
+    public NewTopic intDlqTopic() {
+        return TopicBuilder.name("int-dlq").partitions(1).replicas(1).build();
+    }
+
+    @Bean
+    public NewTopic doubleDlqTopic() {
+        return TopicBuilder.name("double-dlq").partitions(1).replicas(1).build();
+    }
+
+    @Bean
+    public NewTopic stringDlqTopic() {
+        return TopicBuilder.name("string-dlq").partitions(1).replicas(1).build();
+    }
+
+    // Base Producer Config
+    private Map<String, Object> producerConfigs() {
+        Map<String, Object> props = new HashMap<>();
+        props.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, "127.0.0.1:9094");
+        props.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
+        props.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, JsonSerializer.class);
+        return props;
+    }
+
+    // Generic ProducerFactory
+    private <T> ProducerFactory<String, T> producerFactory() {
+        return new DefaultKafkaProducerFactory<>(producerConfigs());
+    }
+
+    // KafkaTemplates
+    @Bean
+    public KafkaTemplate<String, Boolean> booleanKafkaTemplate() {
+        return new KafkaTemplate<>(producerFactory());
+    }
+
+    @Bean
+    public KafkaTemplate<String, Integer> integerKafkaTemplate() {
+        return new KafkaTemplate<>(producerFactory());
+    }
+
+    @Bean
+    public KafkaTemplate<String, Double> doubleKafkaTemplate() {
+        return new KafkaTemplate<>(producerFactory());
+    }
+
+    @Bean
+    public KafkaTemplate<String, String> stringKafkaTemplate() {
+        return new KafkaTemplate<>(producerFactory());
+    }
+
+    @Bean
+    public KafkaTemplate<String, Order> orderKafkaTemplate() {
         return new KafkaTemplate<>(producerFactory());
     }
 }
